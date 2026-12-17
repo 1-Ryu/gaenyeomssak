@@ -90,7 +90,7 @@ th{background:var(--g2);font-weight:700}
 <div id="ntc" class="hide" role="dialog" aria-modal="true" aria-labelledby="ntcT"><div class="nbox"><button id="ntcX" aria-label="안내사항 닫기">✕</button><div id="notice"></div><div style="text-align:center;margin-top:18px"><button class="pri" id="ntcOk">확인했습니다</button></div></div></div>
 
 <style>
-#book{display:grid;grid-template-columns:minmax(0,1fr) 380px;height:calc(100dvh - 60px)}
+#book{display:grid;grid-template-columns:minmax(0,1fr) 380px;grid-template-rows:auto minmax(0,1fr);height:calc(100dvh - var(--hh,60px))}
 #bar{grid-column:1/-1;display:flex;gap:8px;align-items:center;padding:8px 16px;border-bottom:1px solid var(--line);background:var(--card);flex-wrap:wrap}
 #bar select{width:auto}#bar input{width:80px;text-align:center}
 #bar .sp{flex:1}
@@ -133,6 +133,45 @@ th{background:var(--g2);font-weight:700}
 #dlg .bt{display:flex;gap:8px;justify-content:flex-end;margin-top:12px}
 .ro{background:#fff3d6;color:#5a3c00;padding:10px 12px;border-radius:10px;font-size:14px;margin-bottom:10px}
 </style>
+
+<style>
+html{scroll-padding-top:var(--hh,60px)}
+#zoomBtn{white-space:nowrap}
+#pages.z150 .pg{max-width:none;width:150%}#pages.z200 .pg{max-width:none;width:200%}
+#pages.z150,#pages.z200{overflow-x:auto}
+#pages.z150 .pg,#pages.z200 .pg{margin-left:0}
+@media(max-width:700px){
+ #top .wrap{flex-wrap:nowrap;gap:4px;min-height:50px;padding-left:10px;padding-right:8px}
+ #top h1{font-size:19px}
+ #nav{flex-wrap:nowrap;gap:0}
+ #nav a{padding:8px 7px;font-size:14px}
+ #who{display:none}
+ #home .hero{padding:16px 0 28px}
+ #home .hero p{font-size:14px;margin:6px 0 16px}
+ #books{gap:10px}
+ .bk .bt{flex-direction:column;align-items:flex-start;gap:4px;padding:8px 10px}
+ .bk .bt b{font-size:16px;white-space:nowrap}
+ .bk .who{font-size:12px;padding:1px 8px}
+ .lg-only{display:none}
+ #bar{display:grid;grid-template-columns:minmax(0,1fr) 44px 62px auto 44px;gap:6px;padding:6px 8px}
+ #bar select{min-width:0;width:100%;padding-left:8px;padding-right:4px;font-size:15px}
+ #bar input{width:100%;padding:0 4px}
+ #bar button,#bar .pdfa,#bar select,#bar input{min-height:40px}
+ #bar #prev,#bar #next{padding:0}
+ #pgTot{font-size:12px;white-space:nowrap}
+ #bar #pinBtn{grid-column:1/3;padding:0 8px;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ #bar #zoomBtn{grid-column:3/4;padding:0 4px;font-size:13px}
+ #bar .pdfa{justify-content:center;padding:0 8px;font-size:14px}
+ #bar .sp{display:none}
+ #bar #sideTog{justify-content:center;padding:0 6px;font-size:14px}
+ #pages{padding:30px 4px 80px}
+ .pg{margin-bottom:34px}
+ .pg .no{left:4px}
+ .pin{width:32px;height:32px;font-size:13px}
+ #ntc{padding:10px 6px}#ntc .nbox{padding:22px 14px}
+ #reg,#admin{padding:18px 0 60px}
+}
+</style>
 <main id="book" class="hide">
 <div id="bar">
 <select id="bkSel" aria-label="책 고르기"></select>
@@ -140,9 +179,10 @@ th{background:var(--g2);font-weight:700}
 <input id="pgIn" inputmode="numeric" aria-label="쪽 번호"><span id="pgTot" class="note"></span>
 <button id="next" aria-label="다음 쪽">▶</button>
 <button id="pinBtn">의견 핀 달기</button>
-<a id="pdfLink" class="pdfa" target="_blank" rel="noopener" href="#">원본 PDF 받기</a>
+<button id="zoomBtn" aria-label="쪽 크기 바꾸기">🔍100%</button>
+<a id="pdfLink" class="pdfa" target="_blank" rel="noopener" href="#"><span class="lg-only">원본&nbsp;</span>PDF<span class="lg-only">&nbsp;받기</span></a>
 <span class="sp"></span>
-<button id="sideTog">의견 목록</button>
+<button id="sideTog">의견<span class="lg-only">&nbsp;목록</span></button>
 </div>
 <div id="pages"></div>
 <aside id="side">
@@ -276,6 +316,11 @@ function goPage(p){const n=BOOKS.find(b=>b[0]===cur.book)[1];p=Math.max(1,Math.m
 $('pgIn').onchange=e=>goPage(+e.target.value);
 $('prev').onclick=()=>goPage(cur.page-1);$('next').onclick=()=>goPage(cur.page+1);
 $('pinBtn').onclick=()=>{pinOn=!pinOn;$('pinBtn').classList.toggle('on',pinOn);$('pinBtn').textContent=pinOn?'수정 위치에 클릭하세요':'의견 핀 달기';$('pages').classList.toggle('pinmode',pinOn)};
+
+/* 화면 크기·확대 */
+(()=>{const t=document.getElementById('top');const f=()=>document.documentElement.style.setProperty('--hh',t.offsetHeight+'px');f();try{new ResizeObserver(f).observe(t)}catch(e){addEventListener('resize',f)}})();
+let zoom=100;
+$('zoomBtn').onclick=()=>{const p=cur.page;zoom=zoom===100?150:zoom===150?200:100;const el=$('pages');el.classList.remove('z150','z200');if(zoom>100)el.classList.add('z'+zoom);$('zoomBtn').textContent='🔍'+zoom+'%';requestAnimationFrame(()=>{goPage(p);el.scrollLeft=0})};
 $('sideTog').onclick=()=>$('side').classList.toggle('open');
 document.addEventListener('keydown',e=>{if($('book').classList.contains('hide')||/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)||!$('dlg').classList.contains('hide'))return;if(e.key==='ArrowRight'||e.key==='PageDown'){e.preventDefault();goPage(cur.page+1)}if(e.key==='ArrowLeft'||e.key==='PageUp'){e.preventDefault();goPage(cur.page-1)}});
 $('pages').addEventListener('click',e=>{

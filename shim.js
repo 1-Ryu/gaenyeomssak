@@ -20,10 +20,10 @@ function pickName(force){
 }
 window.rvChangeName=()=>{LS.set('rvName','');pickName(true).then(()=>location.reload())};
 /* 서버 */
-let data={comments:[],overall:[]},subs=new Set(),loaded=false;
+let data={comments:[],overall:[]},subs=new Set(),loaded=false,lastJ='';
 const notify=()=>subs.forEach(f=>{try{f()}catch(e){console.error(e)}});
-async function pull(){try{const r=await fetch(URL_+'?a=list&t='+Date.now());const j=await r.json();if(j&&j.comments){data=j;loaded=true;notify()}}catch(e){console.warn('pull',e)}}
-async function post(o){const r=await fetch(URL_,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(o)});const j=await r.json().catch(()=>({ok:false}));if(!j.ok)throw {code:'unavailable',message:j.error||'저장 실패'};pull();return j}
+async function pull(){try{const r=await fetch(URL_+'?a=list&t='+Date.now());const t=await r.text();const j=JSON.parse(t);if(j&&j.comments){if(loaded&&t===lastJ)return;lastJ=t;data=j;loaded=true;notify()}}catch(e){console.warn('pull',e)}}
+async function post(o){lastJ='';const r=await fetch(URL_,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(o)});const j=await r.json().catch(()=>({ok:false}));if(!j.ok)throw {code:'unavailable',message:j.error||'저장 실패'};pull();return j}
 const snapDoc=d=>({id:d.id,exists:!!d,data:()=>d,metadata:{fromCache:false,hasPendingWrites:false}});
 const qsnap=docs=>({docs:docs.map(snapDoc),size:docs.length,empty:!docs.length,metadata:{fromCache:!loaded,hasPendingWrites:false}});
 const rid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);

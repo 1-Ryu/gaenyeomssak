@@ -131,6 +131,7 @@ th{background:var(--g2);font-weight:700}
 #dlg .box{background:var(--card);border-radius:16px;padding:20px;width:min(460px,100%)}
 #dlg h3{margin-bottom:10px}
 #dlg .bt{display:flex;gap:8px;justify-content:flex-end;margin-top:12px}
+.ro.bad{background:#ffe1e1;color:#8a1020;border:2px solid #e11d48;font-size:15px}
 .ro{background:#fff3d6;color:#5a3c00;padding:10px 12px;border-radius:10px;font-size:14px;margin-bottom:10px}
 </style>
 
@@ -337,7 +338,9 @@ function drawPins(){
  document.querySelectorAll('.pg .add').forEach(a=>{const k=list.filter(c=>c.page==a.dataset.add&&c.x==null).length;a.textContent=k?`이 쪽에 의견 (${k})`:'이 쪽에 의견'});
 }
 function focusCm(id){tab='pc';flt='all';renderSide();$('side').classList.add('open');const el=document.querySelector(`.cm[data-id="${CSS.escape(id)}"]`);if(el){el.classList.add('cur');el.scrollIntoView({block:'center'});setTimeout(()=>el.classList.remove('cur'),1800)}}
-const roMsg=()=>!db?'<div class="ro">저장 기능이 아직 연결되지 않았습니다. 담당자에게 문의해 주세요.</div>':'';
+const roMsg=()=>!db?'<div class="ro">저장 기능이 아직 연결되지 않았습니다. 담당자에게 문의해 주세요.</div>':window.rvConn==='fail'?'<div class="ro bad">서버에 연결되지 않아 의견이 <b>저장되지 않습니다</b>. 학교·기관 업무망에서는 막힐 수 있으니 휴대폰 데이터(LTE/5G)나 다른 인터넷으로 접속해 주세요.</div>':'';
+const loadingMsg=()=>db&&window.rvConn==='loading'?'<p class="note">의견을 불러오는 중입니다…</p>':'';
+addEventListener('rvconn',()=>{try{let cb=document.getElementById('connBar');if(!cb){cb=document.createElement('div');cb.id='connBar';cb.style.cssText='background:#e11d48;color:#fff;padding:8px 12px;font-size:14px;text-align:center;line-height:1.4';$('top').appendChild(cb)}cb.textContent='⚠ 서버에 연결되지 않아 저장이 안 됩니다. 업무망이면 휴대폰 데이터(LTE/5G)로 접속해 주세요.';cb.style.display=window.rvConn==='fail'?'block':'none';if(!$('book').classList.contains('hide'))renderSide();if(!$('reg').classList.contains('hide'))renderReg()}catch(e){}});
 const PC=['#e11d48','#2563eb','#16a34a','#9333ea','#ea580c','#0891b2','#ca8a04','#db2777'];
 function pc(uid){return '#e11d48'}
 function renderSide(){
@@ -347,7 +350,7 @@ function renderSide(){
   const all=bookCms();let list=all;
   if(flt==='page')list=all.filter(c=>c.page===cur.page);if(flt==='mine')list=all.filter(c=>c.uid===me);
   sb.innerHTML=roMsg()+`<div class="flt"><button data-f="all" class="${flt==='all'?'on':''}">전체 ${all.length}</button><button data-f="page" class="${flt==='page'?'on':''}">지금 쪽</button><button data-f="mine" class="${flt==='mine'?'on':''}">내 의견</button></div>`+
-  (list.length?list.map(c=>{const i=all.indexOf(c)+1,own=c.uid===me;return `<div class="cm" data-id="${esc(c.id)}" data-pg="${c.page}" style="border-left:5px solid ${pc(c.uid)}"><div class="hd"><span class="tag" style="background:${pc(c.uid)};color:#fff">${c.x!=null?'📍'+i:'쪽'}</span><b>${c.page}쪽</b>${esc(nm(c.uid))} · ${fmtT(c.at)}${c.status==='done'?'<span class="tag done">반영</span>':''}</div><div class="tx">${esc(c.text)}</div><div class="ac">${own||admin?`<button data-ed="${esc(c.id)}">고치기</button><button data-del="${esc(c.id)}">지우기</button>`:''}${admin?`<button data-st="${esc(c.id)}">${c.status==='done'?'반영 취소':'반영 완료'}</button>`:''}</div></div>`}).join(''):'<p class="note">아직 의견이 없습니다. ‘의견 핀 달기’를 켜고 쪽 위를 눌러 보세요.</p>');
+  (list.length?list.map(c=>{const i=all.indexOf(c)+1,own=c.uid===me;return `<div class="cm" data-id="${esc(c.id)}" data-pg="${c.page}" style="border-left:5px solid ${pc(c.uid)}"><div class="hd"><span class="tag" style="background:${pc(c.uid)};color:#fff">${c.x!=null?'📍'+i:'쪽'}</span><b>${c.page}쪽</b>${esc(nm(c.uid))} · ${fmtT(c.at)}${c.status==='done'?'<span class="tag done">반영</span>':''}</div><div class="tx">${esc(c.text)}</div><div class="ac">${own||admin?`<button data-ed="${esc(c.id)}">고치기</button><button data-del="${esc(c.id)}">지우기</button>`:''}${admin?`<button data-st="${esc(c.id)}">${c.status==='done'?'반영 취소':'반영 완료'}</button>`:''}</div></div>`}).join(''):(loadingMsg()||'<p class="note">아직 의견이 없습니다. ‘의견 핀 달기’를 켜고 쪽 위를 눌러 보세요.</p>'));
  }else renderOv(sb);
 }
 $('tabs').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='sideX'){$('side').classList.remove('open');return}tab=b.dataset.t;renderSide()};
@@ -355,7 +358,7 @@ $('sideBody').addEventListener('click',async e=>{
  const f=e.target.closest('[data-f]');if(f){flt=f.dataset.f;renderSide();return}
  const ed=e.target.closest('[data-ed]'),del=e.target.closest('[data-del]'),st=e.target.closest('[data-st]');
  if(ed){const c=comments.find(x=>x.id===ed.dataset.ed);compose(c.page,c.x,c.y,c);return}
- if(del){if(del.dataset.sure){try{await db.collection('comments').doc(del.dataset.del).delete()}catch(er){del.textContent='지우지 못했습니다'}}else{del.dataset.sure=1;del.textContent='정말 지울까요?'}return}
+ if(del){if(del.dataset.sure){try{await db.collection('comments').doc(del.dataset.del).delete()}catch(er){alert('지우지 못했습니다. 인터넷 연결을 확인해 주세요.')}}else{del.dataset.sure=1;del.textContent='정말 지울까요?'}return}
  if(st){const c=comments.find(x=>x.id===st.dataset.st);try{await db.collection('comments').doc(c.id).update({status:c.status==='done'?'open':'done'})}catch(er){}return}
  const ov=e.target.closest('[data-cv]');if(ov){const box=ov.closest('.crit');box.querySelectorAll('[data-cv]').forEach(b=>b.classList.toggle('on',b===ov));return}
  if(e.target.id==='ovSave'){saveOv();return}
@@ -375,7 +378,7 @@ $('dlgOk').onclick=async()=>{
   else await db.collection('comments').add({book:cur.book,page,x,y,text:t,uid:me,at:Date.now(),status:'open'});
   $('dlg').classList.add('hide');dlgCtx=null;
   if(pinOn)$('pinBtn').click();
- }catch(er){$('dlgT').textContent='저장하지 못했습니다. 다시 눌러 주세요.'}
+ }catch(er){$('dlgT').innerHTML='<span style="color:#e11d48">저장되지 않았습니다.</span> <span style="font-size:14px;font-weight:400">인터넷 연결을 확인하고 다시 ‘저장’을 눌러 주세요. 쓰신 글은 그대로 있습니다. (업무망에서는 막힐 수 있어 휴대폰 데이터로 접속을 권합니다)</span>'}
  $('dlgOk').disabled=false;
 };
 $('dlg').addEventListener('keydown',e=>{if(e.key==='Escape')$('dlgNo').click();if(e.key==='Enter'&&(e.ctrlKey||e.metaKey))$('dlgOk').click()});
@@ -390,7 +393,7 @@ function renderOv(sb){
 async function saveOv(){
  const items=CRIT.map((_,i)=>({v:document.querySelector(`.crit[data-i="${i}"] [data-cv].on`)?.dataset.cv||'',t:$('ov'+i).value.trim()}));
  const d={book:cur.book,uid:me,items,summary:$('ovS').value.trim(),at:Date.now()};
- $('ovSave').disabled=true;try{await db.collection('overall').doc(ovId(cur.book)).set(d);$('ovMsg').textContent='저장했습니다 '+fmtT(d.at)}catch(er){$('ovMsg').textContent='저장하지 못했습니다. 다시 눌러 주세요.'}$('ovSave').disabled=false;
+ $('ovSave').disabled=true;try{await db.collection('overall').doc(ovId(cur.book)).set(d);$('ovMsg').textContent='저장했습니다 '+fmtT(d.at)}catch(er){$('ovMsg').innerHTML='<b class="red">저장되지 않았습니다.</b> 인터넷 연결을 확인하고 다시 눌러 주세요.'}$('ovSave').disabled=false;
 }
 
 /* ---------- 등록부 ---------- */
@@ -422,7 +425,7 @@ $('regForm').onsubmit=async e=>{
  if(sigDirty){const c=document.createElement('canvas');c.width=300;c.height=107;c.getContext('2d').drawImage(sig,0,0,300,107);sigData=c.toDataURL('image/png')}
  if(!sigData){$('regMsg').textContent='서명 칸에 서명해 주세요.';return}
  const d={org:v('Org'),pos:v('Pos'),name:v('Name'),birth:v('Birth'),bank:v('Bank'),acct:v('Acct'),sign:sigData,ok:[...document.querySelectorAll('#dates input:checked')].map(i=>i.dataset.d),uid:me,at:Date.now()};
- $('regSave').disabled=true;try{await db.doc('reg/'+me).set(d);$('regMsg').textContent='제출했습니다 '+fmtT(d.at)+' · 감사합니다.'}catch(er){$('regMsg').textContent='제출하지 못했습니다. 다시 눌러 주세요.'}$('regSave').disabled=false;
+ $('regSave').disabled=true;try{await db.doc('reg/'+me).set(d);$('regMsg').textContent='제출했습니다 '+fmtT(d.at)+' · 감사합니다.'}catch(er){$('regMsg').innerHTML='<b class="red">제출되지 않았습니다.</b> 인터넷 연결을 확인하고 다시 눌러 주세요. (업무망에서는 막힐 수 있어 휴대폰 데이터로 접속을 권합니다)'}$('regSave').disabled=false;
 };
 
 /* ---------- 담당자 ---------- */

@@ -21,9 +21,14 @@ function pickName(force){
 window.rvChangeName=()=>{LS.set('rvName','');pickName(true).then(()=>location.reload())};
 /* 서버 */
 let data={comments:[],overall:[]},subs=new Set(),loaded=false,lastJ='';
+window.rvConn=URL_?'loading':'none';
+const setConn=c=>{if(window.rvConn!==c){window.rvConn=c;try{dispatchEvent(new Event('rvconn'))}catch(e){}}};
+const tfetch=(u,o={})=>{const ac=new AbortController();const t=setTimeout(()=>ac.abort(),20000);return fetch(u,{...o,signal:ac.signal}).finally(()=>clearTimeout(t))};
 const notify=()=>subs.forEach(f=>{try{f()}catch(e){console.error(e)}});
-async function pull(){try{const r=await fetch(URL_+'?a=list&t='+Date.now());const t=await r.text();const j=JSON.parse(t);if(j&&j.comments){if(loaded&&t===lastJ)return;lastJ=t;data=j;loaded=true;notify()}}catch(e){console.warn('pull',e)}}
-async function post(o){lastJ='';const r=await fetch(URL_,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(o)});const j=await r.json().catch(()=>({ok:false}));if(!j.ok)throw {code:'unavailable',message:j.error||'저장 실패'};pull();return j}
+async function pull(){try{const r=await tfetch(URL_+'?a=list&t='+Date.now());const t=await r.text();const j=JSON.parse(t);if(j&&j.comments){setConn('ok');if(loaded&&t===lastJ)return;lastJ=t;data=j;loaded=true;notify()}else setConn('fail')}catch(e){console.warn('pull',e);setConn('fail')}}
+async function post(o){lastJ='';let j;try{const r=await tfetch(URL_,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(o)});j=await r.json().catch(()=>({ok:false}))}catch(e){setConn('fail');throw {code:'unavailable',message:'연결 실패'}}if(!j.ok)throw {code:'unavailable',message:j.error||'저장 실패'};setConn('ok');pull();return j}
+/* 실패하면 화면도 원래대로 되돌림 */
+async function tx(name,change,o){const before=data[name];change();notify();try{await post(o)}catch(e){data[name]=before;notify();throw e}}
 const snapDoc=d=>({id:d.id,exists:!!d,data:()=>d,metadata:{fromCache:false,hasPendingWrites:false}});
 const qsnap=docs=>({docs:docs.map(snapDoc),size:docs.length,empty:!docs.length,metadata:{fromCache:!loaded,hasPendingWrites:false}});
 const rid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
@@ -32,12 +37,12 @@ function coll(name,filt){
  return {
   where:(f,op,v)=>coll(name,[f,op,v]),
   onSnapshot(next){const f=()=>next(qsnap(get()));subs.add(f);if(loaded)setTimeout(f,0);return()=>subs.delete(f)},
-  async add(d){const id=rid();data[name]=[...(data[name]||[]),{...d,id}];notify();await post({a:'set',col:name,id,d});return {id}},
+  async add(d){const id=rid();await tx(name,()=>{data[name]=[...(data[name]||[]),{...d,id}]},{a:'set',col:name,id,d});return {id}},
   doc:id=>({
    id,
-   async set(d){const arr=(data[name]||[]).filter(x=>x.id!==id);data[name]=[...arr,{...d,id}];notify();await post({a:'set',col:name,id,d})},
-   async update(p){data[name]=(data[name]||[]).map(x=>x.id===id?{...x,...p}:x);notify();await post({a:'update',col:name,id,d:p})},
-   async delete(){data[name]=(data[name]||[]).filter(x=>x.id!==id);notify();await post({a:'del',col:name,id})},
+   async set(d){await tx(name,()=>{const arr=(data[name]||[]).filter(x=>x.id!==id);data[name]=[...arr,{...d,id}]},{a:'set',col:name,id,d})},
+   async update(p){await tx(name,()=>{data[name]=(data[name]||[]).map(x=>x.id===id?{...x,...p}:x)},{a:'update',col:name,id,d:p})},
+   async delete(){await tx(name,()=>{data[name]=(data[name]||[]).filter(x=>x.id!==id)},{a:'del',col:name,id})},
    onSnapshot(next){const f=()=>{const d=(data[name]||[]).find(x=>x.id===id);next(d?snapDoc(d):{id,exists:false,data:()=>undefined,metadata:{fromCache:false}})};subs.add(f);setTimeout(f,0);return()=>subs.delete(f)}
   })
  };

@@ -57,7 +57,7 @@ textarea{min-height:90px;resize:vertical}
 .bk:hover{transform:translateY(-3px)}
 .bk .cv{aspect-ratio:190/260;background:var(--g2) center/cover no-repeat;display:flex;align-items:center;justify-content:center;color:var(--mute);font-size:14px}
 .bk .bt{display:flex;justify-content:space-between;align-items:center;padding:10px 12px;gap:8px}
-.bk .bt b{font-size:18px}.bk .bt span{font-size:13px;color:var(--mute)}
+.bk .bt b{font-size:18px;white-space:nowrap}.bk .cn{padding:0 12px 10px;margin-top:-4px;font-size:13px;font-weight:700;color:#b45309}.bk .bt span{font-size:13px;color:var(--mute)}
 .bk.off{pointer-events:none;opacity:.7}
 .bk .cnt{background:var(--acc);color:#3a2600;border-radius:99px;padding:1px 9px;font-size:12px;font-weight:700}
 #ntc{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.5);display:flex;align-items:flex-start;justify-content:center;padding:24px 12px;overflow-y:auto}
@@ -266,7 +266,7 @@ async function loadNames(ids){if(!user)return;ids=[...new Set(ids)].filter(Boole
 /* ---------- 책 카드 ---------- */
 function renderBooks(){
  const cnt={};comments.forEach(c=>cnt[c.book]=(cnt[c.book]||0)+1);
- $('books').innerHTML=BOOKS.map(([s,n])=>n?`<a class="bk" href="#book-${s}"><div class="cv" style="background-image:url(s/${s}/01.webp);background-size:100% 500%;background-position:0 0"></div><div class="bt"><b>${SEML(s)}</b><span>${owners(s).map(([o,c])=>`<i class="who" style="background:${c}">${esc(o)}</i>`).join('')}${cnt[s]?` <i class="cnt">의견 ${cnt[s]}</i>`:''}</span></div></a>`:`<a class="bk off"><div class="cv">준비 중</div><div class="bt"><b>${SEML(s)}</b><span>곧 올라옵니다</span></div></a>`).join('');
+ $('books').innerHTML=BOOKS.map(([s,n])=>n?`<a class="bk" href="#book-${s}"><div class="cv" style="background-image:url(s/${s}/01.webp);background-size:100% 500%;background-position:0 0"></div><div class="bt"><b>${SEML(s)}</b><span>${owners(s).map(([o,c])=>`<i class="who" style="background:${c}">${esc(o)}</i>`).join('')}</span></div>${cnt[s]?`<div class="cn">의견 ${cnt[s]}개</div>`:''}</a>`:`<a class="bk off"><div class="cv">준비 중</div><div class="bt"><b>${SEML(s)}</b><span>곧 올라옵니다</span></div></a>`).join('');
 }
 /* ---------- 안내 ---------- */
 const bl=(v,t)=>v?esc(v):`<span class="blank">${t||'담당자가 정할 예정'}</span>`;
